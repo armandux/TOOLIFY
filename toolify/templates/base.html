@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="csrf" content="{{ csrf_token() }}">
+<title>{{ title or 'Free everyday tools' }} · TOOLIFY</title>
+{% set desc = description or 'Free online tools for text, images, code and everyday calculations.' %}
+<meta name="description" content="{{ desc }}">
+<meta property="og:type" content="website"><meta property="og:site_name" content="TOOLIFY"><meta name="twitter:card" content="summary">
+<meta property="og:title" content="{{ title or 'Free everyday tools' }}"><meta property="og:description" content="{{ desc }}">
+{% if config.SITE_URL %}<link rel="canonical" href="{{ config.SITE_URL }}{{ request.path }}"><meta property="og:url" content="{{ config.SITE_URL }}{{ request.path }}">{% endif %}
+<link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+<script src="{{ url_for('static', filename='theme.js') }}"></script>
+<script src="{{ url_for('static', filename='logic.js') }}" defer></script>
+<script src="{{ url_for('static', filename='tools.js') }}" defer></script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header>
+  <a class="logo" href="/">TOOLIFY</a>
+  <nav>
+    <button id="menu" type="button" aria-expanded="false" aria-controls="side">Tools</button>
+    {% if g.user %}<a href="{{ url_for('auth.dashboard') }}">Dashboard</a>
+      {% if g.user.is_admin %}<a href="{{ url_for('admin.index') }}">Admin</a>{% endif %}
+      <form method="post" action="{{ url_for('auth.logout') }}"><input type="hidden" name="csrf" value="{{ csrf_token() }}"><button>Log out</button></form>
+    {% else %}<a href="{{ url_for('auth.login') }}">Log in</a><a href="{{ url_for('auth.register') }}">Register</a>{% endif %}
+    <button id="theme" type="button" aria-label="Switch theme">◐</button>
+  </nav>
+</header>
+<div class="shell">
+  <aside id="side"><nav aria-label="Tools">
+  {% for category, items in TOOLS.items()|groupby('1.1') %}<p>{{ category }}</p>
+  {% for s, t in items %}<a href="{{ url_for('tools.tool', slug=s) }}" {% if s == slug %}aria-current="page"{% endif %}><i aria-hidden="true">{{ t[2] }}</i>{{ t[0] }}</a>{% endfor %}{% endfor %}
+  </nav></aside>
+  <main id="main">
+    {% for m in get_flashed_messages() %}<p class="flash" role="alert">{{ m }}</p>{% endfor %}
+    {% block content %}{% endblock %}
+  </main>
+</div>
+<footer><nav class="row" aria-label="Site"><a href="/about">About</a><a href="/privacy">Privacy Policy</a><a href="/contact">Contact</a></nav></footer>
+</body></html>

@@ -1,0 +1,10 @@
+{% extends "base.html" %}{% from "_cards.html" import cards with context %}
+{% block content %}
+<section class="hero"><h1>Everything you need. One place.</h1>
+<p>Free tools for text, images and everyday calculations. No account needed.</p>
+<input id="search" type="search" placeholder="Search tools" aria-label="Search tools">
+<div class="row chips" aria-label="Categories">{% for c in ['All'] + categories %}<button type="button" data-cat="{{ c }}" aria-pressed="{{ 'true' if c == 'All' else 'false' }}">{{ c }}</button>{% endfor %}</div></section>
+<section class="extra"><h2>Popular tools</h2>{{ cards(popular) }}</section>
+<section id="all"><h2>All tools</h2>{{ cards(TOOLS) }}<p id="none" class="empty" hidden>No tools match. Clear the search or choose All.</p></section>
+<section class="extra"><h2>Recently used</h2>{% if recent %}{{ cards(recent) }}{% else %}<p class="empty">Tools you use will appear here.</p>{% endif %}</section>
+{% endblock %}

@@ -1,0 +1,69 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="title"><h1>{{ title }}</h1>
+{% if g.user %}<form method="post" action="{{ url_for('tools.favorite', slug=slug) }}"><input type="hidden" name="csrf" value="{{ csrf_token() }}"><button aria-pressed="{{ 'true' if favorite else 'false' }}">{{ '★ Favorited' if favorite else '☆ Add to favorites' }}</button></form>
+{% else %}<a href="{{ url_for('auth.login') }}">Log in to save favorites</a>{% endif %}</div><p>{{ TOOLS[slug][3] }}</p>
+<noscript><p class="flash">Turn on JavaScript to use this tool.</p></noscript>
+<div class="panel" id="tool" data-tool="{{ slug }}">
+{% if slug == 'qr' %}
+  <form method="post"><input type="hidden" name="csrf" value="{{ csrf_token() }}">
+  <label>Text or link<textarea name="text" maxlength="1000" required>{{ request.form.get('text', '') }}</textarea></label><button class="primary">Generate QR code</button></form>
+  {% if qr %}<img class="qr" alt="Generated QR code" src="data:image/png;base64,{{ qr }}"><a download="qr.png" href="data:image/png;base64,{{ qr }}">Download PNG</a>{% endif %}
+{% elif slug == 'resizer' %}
+  <form method="post" enctype="multipart/form-data"><input type="hidden" name="csrf" value="{{ csrf_token() }}">
+  <label>Image (up to 5 MB)<input type="file" name="image" accept="image/png,image/jpeg,image/webp" required></label>
+  <label>Width<input type="number" name="width" min="1" max="4000" value="800" required></label>
+  <label>Height<input type="number" name="height" min="1" max="4000" value="800" required></label>
+  <label class="check"><input type="checkbox" name="keep" checked> Keep proportions (fit inside this size)</label>
+  <button class="primary">Resize and download</button></form>
+{% elif slug == 'counter' %}
+  <label>Your text<textarea id="text"></textarea></label><output id="out" aria-live="polite"></output>
+{% elif slug == 'formatter' %}
+  <label>Your text<textarea id="text"></textarea></label>
+  <div class="row"><button data-f="upper">Uppercase</button><button data-f="lower">Lowercase</button><button data-f="spaces">Remove extra spaces</button><button data-f="reverse">Reverse text</button><button data-copy="#text">Copy</button></div>
+{% elif slug == 'calculator' %}
+  <input id="expr" aria-label="Expression" autocomplete="off" maxlength="100"><div class="keys">
+  {% for k in ['C','(',')','/','7','8','9','*','4','5','6','-','1','2','3','+','0','.','⌫','='] %}<button data-k="{{ k }}">{{ k }}</button>{% endfor %}</div>
+{% elif slug == 'password' %}
+  <label>Length<input id="length" type="number" min="8" max="64" value="20"></label>
+  <label class="check"><input type="checkbox" id="symbols" checked> Include symbols</label>
+  <input id="password" readonly aria-label="Generated password">
+  <div class="row"><button id="generate" class="primary">Generate password</button><button data-copy="#password">Copy</button></div>
+{% elif slug in ['case', 'dedupe', 'url', 'base64', 'json', 'slug', 'entities', 'binary', 'htmlformat', 'cssformat'] %}
+  {% set actions = {'binary': [('binEncode','Text to binary'),('binDecode','Binary to text')], 'htmlformat': [('formatHtml','Format HTML')], 'cssformat': [('formatCss','Format CSS')], 'slug': [('slugify','Make slugs')], 'entities': [('htmlEncode','Encode'),('htmlDecode','Decode')], 'case': [('title','Title Case'),('sentence','Sentence case'),('camel','camelCase'),('snake','snake_case'),('kebab','kebab-case'),('upper','UPPERCASE'),('lower','lowercase')], 'dedupe': [('dedupe','Remove duplicates')], 'url': [('urlEncode','Encode'),('urlDecode','Decode')], 'base64': [('b64Encode','Encode'),('b64Decode','Decode')], 'json': [('jsonFormat','Format'),('jsonMinify','Minify'),('jsonValidate','Validate')]} %}
+  <label>Your text<textarea id="text" maxlength="200000" spellcheck="false"></textarea></label>
+  {% if slug == 'dedupe' %}<label class="check"><input type="checkbox" id="nocase"> Ignore case</label><label class="check"><input type="checkbox" id="trim"> Ignore surrounding spaces</label>{% endif %}
+  {% if slug == 'json' %}<p>Numbers longer than about 15 digits may be rounded.</p>{% endif %}
+  <div class="row">{% for a, label in actions[slug] %}<button data-t="{{ a }}">{{ label }}</button>{% endfor %}<button data-copy="#text">Copy</button></div><output id="msg" aria-live="polite"></output>
+{% elif slug == 'repeater' %}
+  <label>Text<textarea id="text" maxlength="5000"></textarea></label><label>Times<input id="times" type="number" min="1" max="1000" value="3"></label>
+  <label>Separator<select id="sep"><option value="line">New line</option><option value="space">Space</option><option value="none">None</option></select></label>
+  <button id="repeat" class="primary">Repeat text</button><label>Result<textarea id="result" readonly></textarea></label><button data-copy="#result">Copy</button><output id="msg" aria-live="polite"></output>
+{% elif slug == 'color' %}
+  <label>HEX, rgb() or hsl()<input id="color" value="#336699" maxlength="40"></label><div id="swatch"></div><output id="out" aria-live="polite"></output>
+{% elif slug == 'dates' %}
+  <label>Start date<input type="date" id="from"></label><label>End date<input type="date" id="to"></label><output id="out" aria-live="polite">Choose two dates.</output>
+{% elif slug == 'units' %}
+  <label>Measure<select id="kind"></select></label><label>Value<input id="value" type="number" step="any" value="1"></label>
+  <label>From<select id="ufrom"></select></label><label>To<select id="uto"></select></label><output id="out" class="result" aria-live="polite"></output>
+{% elif slug == 'markdown' %}
+  <label>Markdown<textarea id="text" maxlength="50000"># Hello</textarea></label><h2>Preview</h2><div id="preview" class="preview"></div><button data-copy="#text">Copy Markdown</button>
+{% elif slug == 'diff' %}
+  <label>Original<textarea id="left"></textarea></label><label>Changed<textarea id="right"></textarea></label><button id="compare" class="primary">Compare</button><output id="msg" aria-live="polite"></output><pre id="diff" class="preview" tabindex="0" role="region" aria-label="Differences"></pre>
+{% elif slug == 'reading' %}
+  <label>Your text<textarea id="text"></textarea></label><label>Words per minute<input id="wpm" type="number" min="50" max="1000" value="200"></label><output id="out" aria-live="polite"></output>
+{% elif slug == 'ratio' %}
+  <label>Width<input id="w" type="number" min="1" value="1920"></label><label>Height<input id="h" type="number" min="1" value="1080"></label><label>New width<input id="nw" type="number" min="1" value="1280"></label><output id="out" class="result" aria-live="polite"></output>
+{% elif slug == 'roman' %}
+  <label>Number or Roman numeral<input id="roman" value="2026" maxlength="20"></label><output id="out" class="result" aria-live="polite"></output>
+{% elif slug == 'timestamp' %}
+  <label>Unix timestamp<input id="stamp" inputmode="numeric" maxlength="17" value="0"></label><output id="date" aria-live="polite"></output>
+  <label>Date and time (UTC)<input id="when" type="datetime-local" step="1"></label><output id="unix" aria-live="polite"></output>
+{% elif slug == 'stopwatch' %}
+  <output id="time" class="big">00:00.00</output>
+  <div class="row"><button id="start" class="primary">Start</button><button id="lap">Lap</button><button id="reset">Reset</button></div><ol id="laps"></ol>
+{% endif %}
+</div>
+{% if help %}<section><h2>How it works</h2><p>{{ help|safe }}</p></section>{% endif %}
+<nav aria-label="Related tools"><h2>Related tools</h2><ul>{% for s in related %}<li><a href="{{ url_for('tools.tool', slug=s) }}">{{ TOOLS[s][0] }}</a>: {{ TOOLS[s][3] }}</li>{% endfor %}</ul></nav>
+{% endblock %}

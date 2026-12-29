@@ -1,0 +1,6 @@
+{% extends "base.html" %}
+{% block content %}<h1>{{ title }}</h1>
+<form class="panel" method="post"><input type="hidden" name="csrf" value="{{ csrf_token() }}">
+<label>Username<input name="username" autocomplete="username" minlength="3" maxlength="30" required></label>
+<label>Password{% if new %} (10 characters or more){% endif %}<input type="password" name="password" autocomplete="{{ 'new-password' if new else 'current-password' }}" maxlength="128" required></label>
+<button class="primary">{{ title }}</button></form>{% endblock %}
